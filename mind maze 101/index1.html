@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>AI Mind Maze</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #020207;
+            font-family: Arial, sans-serif
+        }
+
+        canvas {
+            display: block
+        }
+
+        #mainMenu {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle, #10104a, #05051b 40%, #010106)
+        }
+
+        .menuParticles {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #00ffff;
+            box-shadow: 0 0 15px #00ffff;
+            animation: particleFloat linear infinite
+        }
+
+        @keyframes particleFloat {
+            from {
+                transform: translateY(110vh);
+                opacity: 0
+            }
+
+            20% {
+                opacity: 1
+            }
+
+            80% {
+                opacity: 1
+            }
+
+            to {
+                transform: translateY(-20vh);
+                opacity: 0
+            }
+        }
+
+        .menuBox {
+            position: relative;
+            z-index: 2;
+            width: min(700px, 92vw);
+            padding: 45px 35px;
+            text-align: center;
+            border: 2px solid #00ffff99;
+            border-radius: 30px;
+            background: linear-gradient(145deg, #080828f5, #02020ff7);
+            box-shadow: 0 0 30px #00ffff40, 0 0 100px #0000ff33;
+            backdrop-filter: blur(12px)
+        }
+
+        .menuDragon {
+            font-size: 90px;
+            filter: drop-shadow(0 0 12px #00ff88) drop-shadow(0 0 35px #00ff88);
+            animation: dragonFloat 2s infinite alternate ease-in-out
+        }
+
+        @keyframes dragonFloat {
+            from {
+                transform: translateY(0) rotate(-2deg)
+            }
+
+            to {
+                transform: translateY(-15px) rotate(2deg)
+            }
+        }
+
+        .menuTitle {
+            margin: 10px 0 5px;
+            font-size: clamp(40px, 8vw, 75px);
+            letter-spacing: 4px;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff, 0 0 30px #00ffff
+        }
+
+        .menuSubtitle {
+            margin: 0 0 30px;
+            color: #aaaaff;
+            font-size: 18px
+        }
+
+        .menuButton {
+            display: block;
+            width: min(430px, 90%);
+            margin: 15px auto;
+            padding: 17px 20px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            transition: .2s
+        }
+
+        .menuButton:hover {
+            transform: scale(1.05)
+        }
+
+        .newGameButton {
+            border: 2px solid #00ff88;
+            background: linear-gradient(90deg, #006b42, #00a866)
+        }
+
+        .continueButton {
+            border: 2px solid #00ccff;
+            background: linear-gradient(90deg, #064c70, #087fae)
+        }
+
+        .continueButton:disabled {
+            cursor: not-allowed;
+            opacity: .35;
+            transform: none
+        }
+
+        .savedInfo {
+            min-height: 24px;
+            margin: 10px;
+            color: #ffd700;
+            font-size: 14px
+        }
+
+        .menuFeatures {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 28px
+        }
+
+        .feature {
+            padding: 9px 13px;
+            border-radius: 10px;
+            color: #ddd;
+            background: #ffffff0f;
+            border: 1px solid #ffffff1a;
+            font-size: 13px
+        }
+
+        #gameUI {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 50;
+            width: 315px;
+            padding: 18px;
+            color: white;
+            background: #040419e6;
+            border: 1px solid #00ffff59;
+            border-radius: 16px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 0 30px #00ffff26
+        }
+
+        #gameUI h1 {
+            margin: 0 0 12px;
+            color: #00ffff;
+            font-size: 21px
+        }
+
+        .stat {
+            margin: 7px 0
+        }
+
+        #message {
+            margin-top: 12px;
+            color: #7fffff;
+            font-size: 13px;
+            line-height: 1.5
+        }
+
+        #gameUI button {
+            margin-top: 12px;
+            padding: 9px 15px;
+            border: 0;
+            border-radius: 8px;
+            background: #5865f2;
+            color: white;
+            font-weight: bold;
+            cursor: pointer
+        }
+
+        #controls {
+            position: fixed;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            padding: 10px 18px;
+            background: #000c;
+            color: white;
+            border-radius: 10px;
+            font-size: 13px
+        }
+
+        #taskPanel {
+            display: none;
+            position: fixed;
+            z-index: 200;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: min(550px, 90vw);
+            padding: 30px;
+            text-align: center;
+            color: white;
+            background: #050519fa;
+            border: 2px solid #00ffff;
+            border-radius: 20px;
+            box-shadow: 0 0 60px #00ffff66
+        }
+
+        #taskPanel h2 {
+            color: #00ffff
+        }
+
+        #taskQuestion {
+            margin: 20px 0;
+            line-height: 1.6
+        }
+
+        #answer {
+            width: 90%;
+            padding: 12px;
+            border: 0;
+            border-radius: 8px;
+            font-size: 17px;
+            text-align: center;
+            outline: none
+        }
+
+        .taskButton {
+            margin: 12px 5px 0;
+            padding: 10px 18px;
+            border: 0;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer
+        }
+
+        .submitButton {
+            background: #00a86b
+        }
+
+        .closeButton {
+            background: #555
+        }
+
+        #alert {
+            display: none;
+            position: fixed;
+            z-index: 300;
+            top: 20px;
+            right: 20px;
+            left: auto;
+            transform: none;
+            padding: 9px 14px;
+            width: auto;
+            max-width: 220px;
+            text-align: left;
+            background: #500000ee;
+            border: 1px solid #ff3333;
+            border-radius: 10px;
+            color: white;
+            box-shadow: 0 0 18px #ff000066;
+            font-size: 12px
+        }
+
+        #alert h2 {
+            margin: 0 0 3px;
+            font-size: 15px;
+            color: #ff5555
+        }
+
+        #alert p {
+            margin: 0;
+            font-size: 12px
+        }
+
+        #levelComplete,
+        #winScreen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 800;
+            width: 100vw;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+            color: white
+        }
+
+        #levelComplete {
+            background: radial-gradient(circle, #063d22, #000)
+        }
+
+        #winScreen {
+            background: radial-gradient(circle, #183d08, #000)
+        }
+
+        #levelComplete h1,
+        #winScreen h1 {
+            font-size: clamp(40px, 7vw, 80px);
+            color: #00ff77;
+            text-shadow: 0 0 30px #00ff77
+        }
+
+        #levelComplete p {
+            font-size: 20px;
+            color: #ddd
+        }
+
+        .nextButton,
+        .restartLevelButton,
+        .menuLevelButton {
+            display: block;
+            width: 280px;
+            margin: 10px auto;
+            padding: 15px 20px;
+            border-radius: 12px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: .2s
+        }
+
+        .nextButton:hover,
+        .restartLevelButton:hover,
+        .menuLevelButton:hover {
+            transform: scale(1.06)
+        }
+
+        .nextButton {
+            background: linear-gradient(#00a866, #00663e);
+            border: 2px solid #00ff88
+        }
+
+        .restartLevelButton {
+            background: linear-gradient(#a66b00, #704500);
+            border: 2px solid #ffd000
+        }
+
+        .menuLevelButton {
+            background: #222;
+            border: 1px solid #888
+        }
+
+        #retryScreen {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 999999 !important;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+            background: radial-gradient(circle at center, #820000f7, #1e0000fa 45%, #000)
+        }
+
+        .retryBox {
+            width: min(720px, 90vw);
+            padding: 50px;
+            text-align: center;
+            background: linear-gradient(145deg, #280000fa, #05050afa);
+            border: 2px solid #ff2222;
+            border-radius: 28px;
+            box-shadow: 0 0 35px red, 0 0 90px #ff000080
+        }
+
+        .guardianEmoji {
+            font-size: clamp(80px, 13vw, 150px);
+            filter: drop-shadow(0 0 15px red) drop-shadow(0 0 40px red);
+            animation: float 1s infinite alternate
+        }
+
+        @keyframes float {
+            from {
+                transform: translateY(0)
+            }
+
+            to {
+                transform: translateY(-12px)
+            }
+        }
+
+        .retryBox h1 {
+            font-size: clamp(35px, 6vw, 65px);
+            color: #ff3333;
+            text-shadow: 0 0 15px red, 0 0 40px red
+        }
+
+        .retryBox p {
+            font-size: 20px;
+            color: #ddd
+        }
+
+        .retryScore {
+            color: #ffd700 !important;
+            font-weight: bold
+        }
+
+        .retryButton {
+            margin-top: 25px;
+            padding: 18px 80px;
+            border: 2px solid #00ff88;
+            border-radius: 15px;
+            background: linear-gradient(#00c866, #007a3e);
+            color: white;
+            font-size: 26px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 20px #00ff88
+        }
+
+        .retryButton:hover {
+            transform: scale(1.08)
+        }
+
+        .retryMenuButton {
+            margin-top: 12px;
+            padding: 12px 35px;
+            border: 1px solid #888;
+            border-radius: 10px;
+            background: #222;
+            color: white;
+            cursor: pointer
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="mainMenu">
+        <div class="menuParticles" id="particles"></div>
+        <div class="menuBox">
+            <div class="menuDragon">🐉</div>
+            <div class="menuTitle">AI MIND MAZE</div>
+            <div class="menuSubtitle">Outsmart the AI Guardians. Escape the maze.</div>
+            <button class="menuButton newGameButton" onclick="startNewGame()">▶️ START NEW GAME</button>
+            <button id="continueButton" class="menuButton continueButton" onclick="continueGame()">🔄 CONTINUE
+                GAME</button>
+            <div id="savedInfo" class="savedInfo"></div>
+            <div class="menuFeatures">
+                <div class="feature">🧩 75 Puzzles</div>
+                <div class="feature">😈 1 Guardian</div>
+                <div class="feature">🔥 15 Levels</div>
+                <div class="feature">⏱️ 200 Seconds</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameUI">
+        <h1>🧠 AI MIND MAZE</h1>
+        <div class="stat">📊 Level: <span id="level">1</span>/15</div>
+        <div class="stat">🏆 Score: <span id="score">0</span></div>
+        <div class="stat">🔑 Keys: <span id="keys">0</span>/3</div>
+        <div class="stat">🧩 Puzzles: <span id="tasks">0</span>/5</div>
+        <div class="stat">😈 Guardian: 1</div>
+        <div class="stat">⏱️ Time: <span id="timer">200</span></div>
+        <div id="message">Escape before the AI Guardian catches you!</div>
+        <button onclick="returnToMenu()">🏠 Main Menu</button>
+    </div>
+
+    <div id="controls">WASD / Arrow Keys — Move | 🟡 Keys | 🟣 Puzzles | 🟢 Exit</div>
+
+    <div id="taskPanel">
+        <h2 id="taskTitle">🧩 Puzzle</h2>
+        <div style="font-size:12px;color:#00ff88;margin-bottom:8px">🛑 AI Guardian is frozen while you solve this
+            puzzle.</div>
+        <div id="taskQuestion"></div>
+        <input id="answer" type="text" placeholder="Enter your answer" autocomplete="off"><br>
+        <button class="taskButton submitButton" onclick="submitAnswer()">✅ Submit</button>
+        <button class="taskButton closeButton" onclick="closeTask()">❌ Close</button>
+    </div>
+
+    <div id="alert">
+        <h2>😈 GUARDIAN ALERT!</h2>
+        <p>One of the AI Guardians is close!</p>
+    </div>
+
+    <div id="levelComplete">
+        <h1 id="levelCompleteTitle">LEVEL COMPLETE!</h1>
+        <p id="levelCompleteText"></p>
+        <button class="nextButton" onclick="nextLevel()">⚡ NEXT LEVEL</button>
+        <button class="restartLevelButton" onclick="restartCompletedLevel()">🔄 RESTART LEVEL</button>
+        <button class="menuLevelButton" onclick="returnToMenu()">🏠 MAIN MENU</button>
+    </div>
+
+    <div id="winScreen">
+        <h1>👑 MIND MAZE MASTER!</h1>
+        <p>You defeated all 15 levels.</p>
+        <p id="finalScore"></p>
+        <button class="nextButton" onclick="startNewGame()">🔄 PLAY AGAIN</button>
+    </div>
+
+    <script type="module">
+        import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050510);
+        scene.fog = new THREE.FogExp2(0x050510, .035);
+
+        const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0x404060, 1.5));
+        const mainLight = new THREE.DirectionalLight(0x8899ff, 2);
+        mainLight.position.set(20, 30, 10); mainLight.castShadow = true; scene.add(mainLight);
+
+        const TOTAL_LEVELS = 15, LEVEL_TIME = 200, CELL = 2;
+        let level = 1, score = 0, timeLeft = LEVEL_TIME, gameOver = false, transition = false, gameStarted = false, currentTask = null, keys = 0, tasksSolved = 0, SIZE, maze = [], player, guardians = [], playerPos, guardianPositions, keyObjects = [], taskObjects = [], goal, lastGuardianMove = 0, guardianLastSeen = 0, guardianChasing = false, guardianTarget = null;
+
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x202050, emissive: 0x090930, roughness: .5 });
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x090914 });
+        const keyMat = new THREE.MeshStandardMaterial({ color: 0xffff33, emissive: 0xffff00, emissiveIntensity: 6, roughness: .25, metalness: .2 });
+        const taskMat = new THREE.MeshStandardMaterial({ color: 0xff33ff, emissive: 0xcc00ff, emissiveIntensity: 7, roughness: .2, metalness: .15 });
+        const goalMat = new THREE.MeshStandardMaterial({ color: 0x00ff66, emissive: 0x00ff66, emissiveIntensity: 3 });
+
+        /* EASY LEVELS 1-3, HARDER LEVELS 4-15 */
+        const puzzles = [
+            [
+                ["🟢 LEVEL 1", "What has a head and a tail but no body?", ["coin"]],
+                ["🟢 LEVEL 1", "What gets wetter as it dries?", ["towel"]],
+                ["🟢 LEVEL 1", "What has keys but cannot open locks?", ["piano", "keyboard"]],
+                ["🟢 LEVEL 1", "What has an eye but cannot see?", ["needle"]],
+                ["🟢 LEVEL 1", "What can you catch but cannot throw?", ["cold"]]
+            ],
+            [
+                ["🟢 LEVEL 2", "2, 4, 6, 8, ?", ["10"]],
+                ["🟢 LEVEL 2", "What has a face and two hands but no arms?", ["clock"]],
+                ["🟢 LEVEL 2", "What has cities and roads but no people or cars?", ["map"]],
+                ["🟢 LEVEL 2", "What belongs to you but other people use more?", ["name"]],
+                ["🟢 LEVEL 2", "What can fill a room but takes no space?", ["light"]]
+            ],
+            [
+                ["🟡 LEVEL 3", "3, 6, 12, 24, ?", ["48"]],
+                ["🟡 LEVEL 3", "What gets bigger the more you take away?", ["hole"]],
+                ["🟡 LEVEL 3", "What has a neck but no head?", ["bottle"]],
+                ["🟡 LEVEL 3", "You overtake the person in second place. What place are you in?", ["second", "2nd"]],
+                ["🟡 LEVEL 3", "If yesterday was Monday, what day is tomorrow?", ["wednesday"]]
+            ],
+            [
+                ["🔥 LEVEL 4", "A bat and ball cost $1.10. The bat costs $1 more. Ball price?", ["0.05", "5 cents", "5"]],
+                ["🔥 LEVEL 4", "8,11,17,26,38,?", ["53"]],
+                ["🔥 LEVEL 4", "What disappears when you say its name?", ["silence"]],
+                ["🔥 LEVEL 4", "A=1, B=2, C=3. What is CAT?", ["24"]],
+                ["🔥 LEVEL 4", "Two fathers and two sons eat three apples. How?", ["grandfather"]]
+            ],
+            [
+                ["🔥 LEVEL 5", "Four cats sit in four corners. Each sees three cats. How many cats?", ["4"]],
+                ["🔥 LEVEL 5", "2,3,5,8,12,17,?", ["23"]],
+                ["🔥 LEVEL 5", "What has a neck but no head?", ["bottle"]],
+                ["🔥 LEVEL 5", "12 workers × 6 days equals how many worker-days?", ["72"]],
+                ["🔥 LEVEL 5", "What can you catch but cannot throw?", ["cold"]]
+            ],
+            [
+                ["🔥 LEVEL 6", "1,2,6,24,120,?", ["720"]],
+                ["🔥 LEVEL 6", "You have 8 balls, one heavier. Minimum balance weighings?", ["2", "two"]],
+                ["🔥 LEVEL 6", "What has a thumb and four fingers but is not alive?", ["glove"]],
+                ["🔥 LEVEL 6", "100 days after Wednesday is what day?", ["friday"]],
+                ["🔥 LEVEL 6", "What has an eye but cannot see?", ["needle"]]
+            ],
+            [
+                ["🔥 LEVEL 7", "4,7,13,25,49,?", ["97"]],
+                ["🔥 LEVEL 7", "All bloops are razzies. All razzies are lazzies. Are all bloops lazzies?", ["yes"]],
+                ["🔥 LEVEL 7", "What has branches but no leaves?", ["bank"]],
+                ["🔥 LEVEL 7", "A=1. What is MIND?", ["40"]],
+                ["🔥 LEVEL 7", "What belongs to you but others use more?", ["name"]]
+            ],
+            [
+                ["🔥 LEVEL 8", "20 heads and 56 legs belong to chickens and cows. How many cows?", ["8"]],
+                ["🔥 LEVEL 8", "3,9,27,81,?", ["243"]],
+                ["🔥 LEVEL 8", "What has words but never speaks?", ["book"]],
+                ["🔥 LEVEL 8", "60 km in 45 minutes. Distance in 3 hours?", ["240"]],
+                ["🔥 LEVEL 8", "What can fill a room but takes no space?", ["light"]]
+            ],
+            [
+                ["🔥 LEVEL 9", "8 balls, one heavier. What is the maximum number in the first weighing?", ["6", "3"]],
+                ["🔥 LEVEL 9", "5,10,20,40,80,?", ["160"]],
+                ["🔥 LEVEL 9", "What five-letter word sounds the same after removing four letters?", ["queue"]],
+                ["🔥 LEVEL 9", "Smallest number divisible by 2,3,4,5,6?", ["60"]],
+                ["🔥 LEVEL 9", "What has 13 hearts but no organs?", ["deck", "cards"]]
+            ],
+            [
+                ["🔥 LEVEL 10", "Father is 4× son's age. In 20 years he is 2×. Son's age?", ["10"]],
+                ["🔥 LEVEL 10", "2,5,11,23,47,?", ["95"]],
+                ["🔥 LEVEL 10", "What is always in front of you but cannot be seen?", ["future"]],
+                ["🔥 LEVEL 10", "CODE shifted one letter forward becomes?", ["dpef"]],
+                ["🔥 LEVEL 10", "What breaks without being held?", ["promise"]]
+            ],
+            [
+                ["☠️ LEVEL 11", "10 coins, exactly 2 heads-up. Split into two groups with equal heads by flipping a group. How many flip?", ["2"]],
+                ["☠️ LEVEL 11", "1,1,2,3,5,8,13,?", ["21"]],
+                ["☠️ LEVEL 11", "What has a face and two hands but no arms?", ["clock"]],
+                ["☠️ LEVEL 11", "What letter occurs once in minute, twice in moment, never in thousand years?", ["m"]],
+                ["☠️ LEVEL 11", "What has a neck, no head, and wears a cap?", ["bottle"]]
+            ],
+            [
+                ["☠️ LEVEL 12", "A lily pad doubles every day and covers a lake in 30 days. When half covered?", ["29", "day 29"]],
+                ["☠️ LEVEL 12", "7,14,28,56,112,?", ["224"]],
+                ["☠️ LEVEL 12", "What gets bigger the more you take away?", ["hole"]],
+                ["☠️ LEVEL 12", "J,F,M,A,M,J,J,A,S,O,N,?", ["d"]],
+                ["☠️ LEVEL 12", "What has no life but can die?", ["battery"]]
+            ],
+            [
+                ["☠️ LEVEL 13", "1,11,21,1211,111221,?", ["312211"]],
+                ["☠️ LEVEL 13", "Smallest number divisible by 2,3,4,5,6,7?", ["420"]],
+                ["☠️ LEVEL 13", "What has four wheels and flies?", ["garbage truck"]],
+                ["☠️ LEVEL 13", "Three people each shake hands once with every other. How many?", ["3"]],
+                ["☠️ LEVEL 13", "Which number's letters are alphabetically ordered?", ["forty"]]
+            ],
+            [
+                ["☠️ LEVEL 14", "A clock takes 5 seconds to strike 6 times. How long for 12 strikes?", ["11 seconds", "11"]],
+                ["☠️ LEVEL 14", "1,2,4,7,11,16,22,?", ["29"]],
+                ["☠️ LEVEL 14", "The more you take, the more you leave behind. What?", ["footsteps", "steps"]],
+                ["☠️ LEVEL 14", "A=1. M+A+Z+E equals?", ["45"]],
+                ["☠️ LEVEL 14", "What is always coming but never arrives?", ["tomorrow"]]
+            ],
+            [
+                ["👑 FINAL", "Two ropes each burn for 60 minutes unevenly. How can you measure 45 minutes?", ["both ends", "light both ends"]],
+                ["👑 FINAL", "2,12,36,80,150,?", ["252"]],
+                ["👑 FINAL", "A number is divisible by 3 and 5, greater than 40 and less than 60. What is it?", ["45"]],
+                ["👑 FINAL", "A=1. What is MIND MAZE?", ["87"]],
+                ["👑 FINAL", "What becomes more valuable when it is broken?", ["record", "promise"]]
+            ]
+        ];
+
+        function createMenuParticles() {
+            const c = document.getElementById("particles");
+            for (let i = 0; i < 45; i++) {
+                const p = document.createElement("div"); p.className = "particle";
+                p.style.left = Math.random() * 100 + "%";
+                p.style.animationDuration = (5 + Math.random() * 9) + "s";
+                p.style.animationDelay = (-Math.random() * 10) + "s";
+                c.appendChild(p);
+            }
+        }
+        createMenuParticles();
+
+        function saveGame() {
+            localStorage.setItem("aiMindMazeSave", JSON.stringify({ level, score, savedAt: new Date().toISOString() }));
+            updateContinueButton();
+        }
+        function getSave() {
+            const s = localStorage.getItem("aiMindMazeSave");
+            if (!s) return null;
+            try { return JSON.parse(s) } catch { return null }
+        }
+        function updateContinueButton() {
+            const b = document.getElementById("continueButton"), i = document.getElementById("savedInfo"), s = getSave();
+            if (!s) { b.disabled = true; i.textContent = "No saved game yet."; return }
+            b.disabled = false; i.textContent = `💾 Saved: Level ${s.level} • Score ${s.score}`;
+        }
+        updateContinueButton();
+
+        window.startNewGame = function () {
+            localStorage.removeItem("aiMindMazeSave");
+            level = 1; score = 0; gameStarted = true;
+            document.getElementById("mainMenu").style.display = "none";
+            document.getElementById("winScreen").style.display = "none";
+            loadLevel();
+        };
+        window.continueGame = function () {
+            const s = getSave(); if (!s) return;
+            level = Math.max(1, Math.min(TOTAL_LEVELS, Number(s.level) || 1));
+            score = Number(s.score) || 0; gameStarted = true;
+            document.getElementById("mainMenu").style.display = "none";
+            loadLevel();
+        };
+        window.returnToMenu = function () {
+            saveGame(); gameOver = true; transition = true; closeTask();
+            document.getElementById("retryScreen")?.remove();
+            document.getElementById("levelComplete").style.display = "none";
+            document.getElementById("winScreen").style.display = "none";
+            document.getElementById("mainMenu").style.display = "flex";
+            updateContinueButton();
+        };
+
+        /* Levels 1-3 are intentionally smaller and easier. */
+        function mazeSize() {
+            if (level === 1) return 15;
+            if (level === 2) return 17;
+            if (level === 3) return 19;
+            return Math.min(35, 21 + Math.floor((level - 1) / 2) * 2);
+        }
+
+        /* Guardians are slower in levels 1-3. */
+        function guardianDelay() {
+            if (level === 1) return 650;
+            if (level === 2) return 550;
+            if (level === 3) return 470;
+            return Math.max(75, 380 - (level * 20));
+        }
+        function guardianSmartness() {
+            if (level === 1) return .45;
+            if (level === 2) return .55;
+            if (level === 3) return .62;
+            return Math.min(.97, .68 + (level * .018));
+        }
+
+        function createMaze() {
+            SIZE = mazeSize();
+            maze = Array.from({ length: SIZE }, () => Array(SIZE).fill(1));
+            function carve(x, y) {
+                maze[y][x] = 0;
+                const dirs = [[2, 0], [-2, 0], [0, 2], [0, -2]].sort(() => Math.random() - .5);
+                for (const [dx, dy] of dirs) {
+                    const nx = x + dx, ny = y + dy;
+                    if (nx > 0 && nx < SIZE - 1 && ny > 0 && ny < SIZE - 1 && maze[ny][nx] === 1) {
+                        maze[y + dy / 2][x + dx / 2] = 0; carve(nx, ny);
+                    }
+                }
+            }
+            carve(1, 1);
+            for (let i = 0; i < 4 + level * 2; i++) {
+                const x = 1 + Math.floor(Math.random() * (SIZE - 2)), y = 1 + Math.floor(Math.random() * (SIZE - 2));
+                maze[y][x] = 0;
+            }
+        }
+
+        function clearObjects() {
+            ["MAZE", "PLAYER", "GOAL", "KEYS", "TASKS"].forEach(n => { const o = scene.getObjectByName(n); if (o) scene.remove(o) });
+            guardians.forEach(g => scene.remove(g)); guardians = [];
+        }
+
+        function buildMaze() {
+            const group = new THREE.Group(); group.name = "MAZE";
+            const offset = SIZE * CELL / 2;
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * CELL, SIZE * CELL), floorMat);
+            floor.rotation.x = -Math.PI / 2; group.add(floor);
+            const geo = new THREE.BoxGeometry(CELL, 3, CELL);
+            for (let y = 0; y < SIZE; y++)for (let x = 0; x < SIZE; x++)if (maze[y][x] === 1) {
+                const w = new THREE.Mesh(geo, wallMat);
+                w.position.set(x * CELL - offset + CELL / 2, 1.5, y * CELL - offset + CELL / 2); group.add(w);
+            }
+            scene.add(group);
+        }
+
+        function createPlayer() {
+            const group = new THREE.Group(); group.name = "PLAYER";
+            const mat = new THREE.MeshStandardMaterial({ color: 0x00cc66, emissive: 0x003d1f });
+            const head = new THREE.Mesh(new THREE.SphereGeometry(.75, 32, 32), mat); group.add(head);
+            const snout = new THREE.Mesh(new THREE.SphereGeometry(.4, 24, 24), mat); snout.position.z = .65; group.add(snout);
+            const horn = new THREE.ConeGeometry(.18, .65, 16), hm = new THREE.MeshStandardMaterial({ color: 0x222222 });
+            for (const x of [-.45, .45]) { const h = new THREE.Mesh(horn, hm); h.position.set(x, .65, 0); h.rotation.z = x < 0 ? -.4 : .4; group.add(h) }
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+            for (const x of [-.3, .3]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.13, 20, 20), eyeMat); e.position.set(x, .25, .62); group.add(e) }
+            group.add(new THREE.PointLight(0x00ff88, 5, 9)); scene.add(group); player = group; updatePlayer();
+        }
+        function updatePlayer() {
+            const o = SIZE * CELL / 2;
+            player.position.set(playerPos.x * CELL - o + CELL / 2, .7, playerPos.y * CELL - o + CELL / 2);
+        }
+        function createGuardian(index) {
+            const group = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ color: index === 0 ? 0xff2222 : 0xff6600, emissive: 0x660000, emissiveIntensity: 2 });
+            group.add(new THREE.Mesh(new THREE.SphereGeometry(.9, 32, 32), mat));
+            const horn = new THREE.ConeGeometry(.22, .7, 16), hm = new THREE.MeshStandardMaterial({ color: 0xeeeeee });
+            for (const x of [-.55, .55]) { const h = new THREE.Mesh(horn, hm); h.position.set(x, .7, 0); h.rotation.z = x < 0 ? -.35 : .35; group.add(h) }
+            const em = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+            for (const x of [-.32, .32]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.18, 20, 20), em); e.position.set(x, .15, .72); group.add(e) }
+            group.add(new THREE.PointLight(index === 0 ? 0xff0000 : 0xff6600, 8, 10));
+            scene.add(group); guardians.push(group);
+        }
+        function updateGuardian(i) {
+            const o = SIZE * CELL / 2, p = guardianPositions[i];
+            guardians[i].position.set(p.x * CELL - o + CELL / 2, .8, p.y * CELL - o + CELL / 2);
+        }
+        function createGoal() {
+            const o = SIZE * CELL / 2;
+            goal = new THREE.Mesh(new THREE.TorusGeometry(.8, .18, 16, 40), goalMat); goal.name = "GOAL";
+            goal.position.set((SIZE - 2) * CELL - o + CELL / 2, 1, (SIZE - 2) * CELL - o + CELL / 2);
+            goal.add(new THREE.PointLight(0x00ff66, 5, 8)); scene.add(goal);
+        }
+        function createKeys() {
+            const group = new THREE.Group(); group.name = "KEYS"; const o = SIZE * CELL / 2;
+            /* These locations are chosen to be reachable in the generated maze. */
+            const locations = [[3, 3], [Math.floor(SIZE / 2), Math.floor(SIZE / 2)], [SIZE - 4, SIZE - 4]];
+            locations.forEach(([x, y], i) => {
+                if (maze[y]?.[x] === 0) {
+                    const k = new THREE.Mesh(new THREE.TorusGeometry(.35, .1, 12, 24), keyMat);
+                    k.position.set(x * CELL - o + CELL / 2, .7, y * CELL - o + CELL / 2); k.userData.index = i; k.add(new THREE.PointLight(0xffff00, 7, 8)); group.add(k); keyObjects.push(k);
+                }
+            });
+            /* Guarantee exactly 3 keys if a random location landed on a wall. */
+            while (keyObjects.length < 3) {
+                const x = 1 + Math.floor(Math.random() * (SIZE - 2)), y = 1 + Math.floor(Math.random() * (SIZE - 2));
+                if (maze[y][x] !== 0) continue;
+                const k = new THREE.Mesh(new THREE.TorusGeometry(.35, .1, 12, 24), keyMat);
+                k.position.set(x * CELL - o + CELL / 2, .7, y * CELL - o + CELL / 2); group.add(k); keyObjects.push(k);
+            }
+            scene.add(group);
+        }
+        function createTasks() {
+            const group = new THREE.Group(); group.name = "TASKS"; const o = SIZE * CELL / 2; let created = 0;
+            while (created < 5) {
+                const x = 1 + Math.floor(Math.random() * (SIZE - 2)), y = 1 + Math.floor(Math.random() * (SIZE - 2));
+                if (maze[y][x] !== 0 || (x <= 2 && y <= 2)) continue;
+                const m = new THREE.Mesh(new THREE.BoxGeometry(.8, .8, .8), taskMat);
+                m.position.set(x * CELL - o + CELL / 2, .8, y * CELL - o + CELL / 2); m.add(new THREE.PointLight(0xff00ff, 7, 8)); group.add(m);
+                taskObjects.push({ mesh: m, x, y, index: created, completed: false }); created++;
+            }
+            scene.add(group);
+        }
+        function openTask(i) {
+            if (taskObjects[i].completed) return;
+            currentTask = i;
+            const p = puzzles[level - 1][i];
+            document.getElementById("taskTitle").textContent = p[0];
+            document.getElementById("taskQuestion").textContent = p[1];
+            document.getElementById("answer").value = "";
+            document.getElementById("taskPanel").style.display = "block";
+            document.getElementById("answer").focus();
+        }
+        window.submitAnswer = function () {
+            if (currentTask === null) return;
+            const input = document.getElementById("answer").value.trim().toLowerCase();
+            const answers = puzzles[level - 1][currentTask][2];
+            if (answers.some(a => input === a.toLowerCase())) {
+                taskObjects[currentTask].completed = true;
+                taskObjects[currentTask].mesh.visible = false;
+                tasksSolved++; score += 100 + level * 15;
+                document.getElementById("message").textContent = "✅ Correct! Puzzle solved.";
+                closeTask(); updateUI();
+            } else {
+                score = Math.max(0, score - 20);
+                document.getElementById("message").textContent = "❌ Wrong answer! -20 points";
+                updateUI();
+            }
+        };
+        window.closeTask = function () { document.getElementById("taskPanel").style.display = "none"; currentTask = null };
+
+        function movePlayer(dx, dy) {
+            if (gameOver || transition || currentTask !== null || !gameStarted) return;
+            const nx = playerPos.x + dx, ny = playerPos.y + dy;
+            if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE && maze[ny][nx] === 0) {
+                playerPos.x = nx; playerPos.y = ny; updatePlayer(); interactions();
+                guardianPositions.forEach((_, i) => checkGuardian(i)); /* catch case: player walks onto guardian tile */
+            }
+        }
+        function interactions() {
+            for (const key of keyObjects) if (key.visible && key.position.distanceTo(player.position) < 1.5) {
+                key.visible = false; keys++; score += 50; document.getElementById("message").textContent = "🔑 Key collected! +50"; updateUI();
+            }
+            for (const task of taskObjects) if (!task.completed && task.mesh.visible && task.mesh.position.distanceTo(player.position) < 2) { openTask(task.index); return }
+            if (goal.position.distanceTo(player.position) < 2) {
+                if (keys === 3 && tasksSolved === 5) completeLevel();
+                else document.getElementById("message").textContent = "🔒 Collect all 3 keys and solve all 5 puzzles.";
+            }
+        }
+        function updateGuardians(now) {
+            /* Freeze the AI Guardian completely while a riddle/puzzle is open. */
+            if (gameOver || transition || !gameStarted || currentTask !== null || now - lastGuardianMove < guardianDelay()) return;
+            lastGuardianMove = now;
+            moveGuardian(0, now);
+        }
+        function guardianCanSeePlayer(i) {
+            const p = guardianPositions[i];
+            const dx = playerPos.x - p.x;
+            const dy = playerPos.y - p.y;
+            const distance = Math.abs(dx) + Math.abs(dy);
+
+            // The guardian can only "see" nearby players.
+            if (distance > 7) return false;
+
+            // Simple line-of-sight: player and guardian must share a row or column.
+            if (dx !== 0 && dy !== 0) return false;
+
+            const stepX = Math.sign(dx), stepY = Math.sign(dy);
+            let x = p.x + stepX, y = p.y + stepY;
+
+            while (x !== playerPos.x || y !== playerPos.y) {
+                if (maze[y][x] === 1) return false;
+                x += stepX;
+                y += stepY;
+            }
+            return true;
+        }
+
+        /* BFS pathfinding through the maze — used so the guardian can actually
+           navigate around walls toward the player instead of just picking the
+           neighbor that minimizes straight-line distance. */
+        function bfsNextStep(start, target) {
+            if (start.x === target.x && start.y === target.y) return null;
+            const key = (x, y) => x + "," + y;
+            const visited = new Set([key(start.x, start.y)]);
+            const queue = [{ x: start.x, y: start.y, path: [] }];
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            while (queue.length) {
+                const cur = queue.shift();
+                if (cur.x === target.x && cur.y === target.y) return cur.path[0] || null;
+                for (const [dx, dy] of dirs) {
+                    const nx = cur.x + dx, ny = cur.y + dy;
+                    if (nx < 0 || nx >= SIZE || ny < 0 || ny >= SIZE || maze[ny][nx] !== 0) continue;
+                    const k = key(nx, ny);
+                    if (visited.has(k)) continue;
+                    visited.add(k);
+                    queue.push({ x: nx, y: ny, path: [...cur.path, { x: nx, y: ny }] });
+                }
+            }
+            return null;
+        }
+
+        /* Farthest reachable cell from a given point (BFS distance map),
+           used to make the guardian patrol AWAY from where it currently is
+           instead of shuffling locally. */
+        function bfsFarthestCell(start) {
+            const key = (x, y) => x + "," + y;
+            const visited = new Set([key(start.x, start.y)]);
+            const queue = [{ x: start.x, y: start.y }];
+            let farthest = start;
+            while (queue.length) {
+                const cur = queue.shift();
+                farthest = cur;
+                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => Math.random() - .5);
+                for (const [dx, dy] of dirs) {
+                    const nx = cur.x + dx, ny = cur.y + dy;
+                    if (nx < 0 || nx >= SIZE || ny < 0 || ny >= SIZE || maze[ny][nx] !== 0) continue;
+                    const k = key(nx, ny);
+                    if (visited.has(k)) continue;
+                    visited.add(k);
+                    queue.push({ x: nx, y: ny });
+                }
+            }
+            return farthest;
+        }
+
+        let guardianHistory = []; // last few tiles visited, to stop short back-and-forth camping
+        let guardianPatrolTarget = null; // a far-away cell the guardian is currently walking to
+        let guardianStillTicks = 0; // how many patrol ticks in a row it has stayed within a tiny radius
+
+        function moveGuardian(i, now) {
+            const p = guardianPositions[i];
+            const seesPlayer = guardianCanSeePlayer(i);
+
+            /*
+             PATROL + VISION + CHASE AI
+             - Normally the guardian roams to distant parts of the maze (see
+               guardianPatrolTarget below) instead of shuffling among a couple of
+               nearby cells, so it doesn't permanently camp a single corridor.
+             - If it sees the player in a clear row/column, it locks onto that tile
+               as a chase target and starts pathfinding toward it (via BFS).
+             - It keeps chasing the last known position for a few seconds even
+               after losing direct line of sight, instead of instantly forgetting.
+             - If it reaches the last known spot and still can't see the player,
+               it gives up and returns to patrolling.
+            */
+            if (seesPlayer) {
+                guardianLastSeen = now;
+                guardianChasing = true;
+                guardianTarget = { x: playerPos.x, y: playerPos.y };
+                guardianPatrolTarget = null; // drop any patrol route, we're chasing now
+                document.getElementById("message").textContent = "👁️ The AI Guardian saw you! Run!";
+            } else if (guardianChasing && now - guardianLastSeen > 4000) {
+                guardianChasing = false; // gives up the chase after 4s with no fresh sighting
+            }
+
+            let choice = null;
+            if (guardianChasing && guardianTarget) {
+                choice = bfsNextStep(p, guardianTarget);
+                if (choice && choice.x === guardianTarget.x && choice.y === guardianTarget.y && !seesPlayer) {
+                    guardianChasing = false; // reached last known spot, player's not there anymore
+                }
+            }
+
+            if (!choice) {
+                // --- Anti-camping patrol ---
+                // Pick (or keep) a distant patrol target and walk toward it via BFS.
+                // This replaces pure local random walk, which is what let the guardian
+                // get stuck oscillating inside a single narrow corridor.
+                if (!guardianPatrolTarget || (p.x === guardianPatrolTarget.x && p.y === guardianPatrolTarget.y)) {
+                    guardianPatrolTarget = bfsFarthestCell(p);
+                }
+                choice = guardianPatrolTarget ? bfsNextStep(p, guardianPatrolTarget) : null;
+
+                // Fallback to a random open neighbor if pathfinding somehow fails.
+                if (!choice) {
+                    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                    const options = [];
+                    for (const [dx, dy] of dirs) {
+                        const nx = p.x + dx, ny = p.y + dy;
+                        if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE && maze[ny][nx] === 0) options.push({ x: nx, y: ny });
+                    }
+                    if (!options.length) return;
+                    choice = options[Math.floor(Math.random() * options.length)];
+                }
+
+                // Never let the patrol camp right next to the exit.
+                const exitX = SIZE - 2, exitY = SIZE - 2;
+                if (Math.abs(exitX - choice.x) + Math.abs(exitY - choice.y) <= 4) {
+                    guardianPatrolTarget = bfsFarthestCell(p);
+                    const reroute = bfsNextStep(p, guardianPatrolTarget);
+                    if (reroute) choice = reroute;
+                }
+            }
+
+            // Track how tightly the guardian is looping in place (e.g. stuck bouncing
+            // in a 1-wide dead end). If it hasn't actually gotten anywhere in a while,
+            // force a fresh long-range patrol target so it breaks out of the pocket.
+            guardianHistory.push({ x: p.x, y: p.y });
+            if (guardianHistory.length > 10) guardianHistory.shift();
+            const uniqueRecent = new Set(guardianHistory.map(h => h.x + "," + h.y)).size;
+            if (!guardianChasing && guardianHistory.length === 10 && uniqueRecent <= 3) {
+                guardianPatrolTarget = bfsFarthestCell(p);
+                const reroute = bfsNextStep(p, guardianPatrolTarget);
+                if (reroute) choice = reroute;
+                guardianHistory = [];
+            }
+
+            p.x = choice.x;
+            p.y = choice.y;
+            updateGuardian(i);
+            checkGuardian(i);
+        }
+
+        function checkGuardian(i) {
+            const p = guardianPositions[i], d = Math.abs(playerPos.x - p.x) + Math.abs(playerPos.y - p.y);
+            if (d <= 3) {
+                const a = document.getElementById("alert"); a.style.display = "block";
+                setTimeout(() => a.style.display = "none", 650);
+            }
+            if (d === 0) caught();
+        }
+        function caught() {
+            if (gameOver) return;
+            gameOver = true; closeTask();
+            const screen = document.createElement("div"); screen.id = "retryScreen";
+            screen.innerHTML = `<div class="retryBox"><div class="guardianEmoji">😈</div>
+ <h1>YOU WERE CAUGHT!</h1><p>The AI Guardian defeated you.</p>
+ <p>Level: <strong>${level}/15</strong></p><p class="retryScore">🏆 Score: ${score}</p>
+ <button class="retryButton" id="retryButton">🔄 RETRY LEVEL</button><br>
+ <button class="retryMenuButton" id="retryMenuButton">🏠 MAIN MENU</button></div>`;
+            document.body.appendChild(screen);
+            document.getElementById("retryButton").onclick = restartLevel;
+            document.getElementById("retryMenuButton").onclick = returnToMenu;
+        }
+        function restartLevel() {
+            document.getElementById("retryScreen")?.remove();
+            score = Math.max(0, score - 50); loadLevel();
+        }
+        function completeLevel() {
+            if (transition) return;
+            transition = true; score += timeLeft * 2;
+            if (level < TOTAL_LEVELS) localStorage.setItem("aiMindMazeSave", JSON.stringify({ level: level + 1, score, savedAt: new Date().toISOString() }));
+            else localStorage.removeItem("aiMindMazeSave");
+            if (level === TOTAL_LEVELS) {
+                document.getElementById("finalScore").textContent = "🏆 FINAL SCORE: " + score;
+                document.getElementById("winScreen").style.display = "flex"; return;
+            }
+            document.getElementById("levelCompleteTitle").textContent = `🔥 LEVEL ${level} COMPLETE!`;
+            document.getElementById("levelCompleteText").textContent = `🏆 Score: ${score} • Time Bonus: ${timeLeft * 2}`;
+            document.getElementById("levelComplete").style.display = "flex";
+        }
+        window.nextLevel = function () { document.getElementById("levelComplete").style.display = "none"; level++; transition = false; loadLevel() };
+        window.restartCompletedLevel = function () { document.getElementById("levelComplete").style.display = "none"; transition = false; loadLevel() };
+        function loadLevel() {
+            gameOver = false; transition = false; closeTask(); clearObjects(); keyObjects = []; taskObjects = []; keys = 0; tasksSolved = 0; currentTask = null; timeLeft = LEVEL_TIME;
+            guardianChasing = false; guardianTarget = null; guardianLastSeen = 0; guardianHistory = []; guardianPatrolTarget = null;
+            createMaze(); playerPos = { x: 1, y: 1 };
+            guardianPositions = [{ x: SIZE - 2, y: 1 }];
+            buildMaze(); createPlayer(); createGuardian(0); updateGuardian(0); createGoal(); createKeys(); createTasks(); updateUI();
+            document.getElementById("message").textContent = `🔥 Level ${level}: One AI Guardian is hunting you.`;
+        }
+        function updateUI() {
+            document.getElementById("level").textContent = level;
+            document.getElementById("score").textContent = score;
+            document.getElementById("keys").textContent = keys;
+            document.getElementById("tasks").textContent = tasksSolved;
+            document.getElementById("timer").textContent = timeLeft;
+        }
+        document.addEventListener("keydown", e => {
+            if (currentTask !== null) { if (e.key === "Enter") submitAnswer(); return }
+            switch (e.key.toLowerCase()) {
+                case "w": case "arrowup": movePlayer(0, -1); break;
+                case "s": case "arrowdown": movePlayer(0, 1); break;
+                case "a": case "arrowleft": movePlayer(-1, 0); break;
+                case "d": case "arrowright": movePlayer(1, 0); break;
+            }
+        });
+        setInterval(() => {
+            if (!gameOver && !transition && currentTask === null && gameStarted && document.getElementById("mainMenu").style.display !== "flex") {
+                timeLeft--; updateUI(); if (timeLeft <= 0) caught();
+            }
+        }, 1000);
+
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime(), now = performance.now();
+            updateGuardians(now);
+            if (player) player.position.y = .7 + Math.sin(elapsed * 4) * .12;
+            guardians.forEach((g, i) => { g.position.y = .8 + Math.sin(elapsed * 4 + i) * .18; g.rotation.y = Math.sin(elapsed * 1.5 + i) * .2 });
+            if (goal) goal.rotation.y = elapsed * 2;
+            keyObjects.forEach(k => {
+                if (k.visible) {
+                    k.rotation.y = elapsed * 3;
+                    k.scale.setScalar(1 + Math.sin(elapsed * 5) * .18);
+                }
+            });
+            taskObjects.forEach(t => {
+                if (!t.completed && t.mesh.visible) {
+                    t.mesh.rotation.x = elapsed;
+                    t.mesh.rotation.y = elapsed * 1.5;
+                    t.mesh.scale.setScalar(1 + Math.sin(elapsed * 4 + t.index) * .14);
+                }
+            });
+            if (player) {
+                const target = player.position, desired = new THREE.Vector3(target.x, 12, target.z + 12);
+                camera.position.lerp(desired, .08); camera.lookAt(target.x, 0, target.z);
+            }
+            renderer.render(scene, camera);
+        }
+        addEventListener("resize", () => {
+            camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+        });
+        animate();
+    </script>
+</body>
+
+</html>
